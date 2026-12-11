@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'none'; media-src 'none'; worker-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05060f">
+<title>Painel</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../assets/tema.css">
+<link rel="stylesheet" href="admin.css">
+<script src="admin.js" defer></script>
+</head>
+<body class="painel-body">
+<a class="pular vidro-btn" href="#conteudo">Pular para o conteúdo</a>
+
+<main id="conteudo" class="painel" tabindex="-1">
+  <noscript>
+    <section class="pn-cartao pn-entrada vidro">
+      <h1 class="portal-titulo">Painel</h1>
+      <p class="pn-erro visivel">Ative o JavaScript para usar o painel.</p>
+    </section>
+  </noscript>
+
+  <!-- 0. Entrar com a senha (quando existe admin/cofre.json) -->
+  <section id="tela-entrar" class="pn-cartao pn-entrada vidro" aria-labelledby="t-entrar" hidden>
+    <h1 class="portal-titulo" id="t-entrar">Painel</h1>
+    <p class="pn-sub">Entre com a senha do painel.</p>
+    <form id="form-entrar" class="pn-form" novalidate>
+      <!-- Usuário fixo e oculto: permite que o gerenciador de senhas (iCloud, Google) salve e sincronize a senha. -->
+      <input class="pn-usuario-oculto" id="e-usuario" name="username" type="text" value="admin"
+             autocomplete="username" readonly tabindex="-1" aria-hidden="true">
+      <div class="pn-campo">
+        <label for="e-senha">Senha</label>
+        <div class="pn-senha">
+          <input class="pn-input" id="e-senha" name="password" type="password" required
+                 autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+          <button class="pn-olho" type="button" data-alternar="e-senha" aria-pressed="false">Mostrar</button>
+        </div>
+      </div>
+      <button class="vidro-btn pn-primario" type="submit">Entrar</button>
+      <p class="pn-status" id="e-status" role="status" aria-live="polite"></p>
+      <p class="pn-erro" id="e-erro" role="alert"></p>
+    </form>
+    <button class="pn-link" id="e-com-token" type="button">Entrar com token</button>
+  </section>
+
+  <!-- 1. Conectar ao repositório -->
+  <section id="tela-conectar" class="pn-cartao pn-entrada vidro" aria-labelledby="t-conectar" hidden>
+    <h1 class="portal-titulo" id="t-conectar">Painel</h1>
+    <p class="pn-sub">Conecte ao repositório do site para criar e revogar códigos de acesso.</p>
+    <form id="form-conectar" class="pn-form" novalidate autocomplete="off">
+      <div class="pn-campo">
+        <label for="c-repo">Repositório (dono/nome)</label>
+        <input class="pn-input" id="c-repo" name="repo" type="text" required
+               autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+               placeholder="dono/repositorio" aria-describedby="c-repo-ajuda">
+        <p class="pn-ajuda" id="c-repo-ajuda">Como aparece na URL do GitHub: github.com/<b>dono/nome</b>.</p>
+      </div>
+      <div class="pn-campo">
+        <label for="c-branch">Branch</label>
+        <input class="pn-input" id="c-branch" name="branch" type="text" value="main" required
+               autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="pn-campo">
+        <label for="c-token">Token do GitHub (fine-grained)</label>
+        <div class="pn-senha">
+          <input class="pn-input" id="c-token" name="token" type="password" required
+                 autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+                 placeholder="github&#95;pat&#95;…" aria-describedby="c-token-ajuda">
+          <button class="pn-olho" type="button" data-alternar="c-token" aria-pressed="false">Mostrar</button>
+        </div>
+        <p class="pn-ajuda" id="c-token-ajuda">Fica só nesta aba (some ao fechá-la), a menos que você marque a opção abaixo.</p>
+      </div>
+      <label class="pn-check">
+        <input type="checkbox" id="c-lembrar">
+        <span>Lembrar neste dispositivo (token cifrado com um PIN)</span>
+      </label>
+      <div id="c-pin-bloco" class="pn-pin-bloco" hidden>
+        <div class="pn-campo">
+          <label for="c-pin">Crie um PIN ou senha (mínimo 6 caracteres)</label>
+          <input class="pn-input" id="c-pin" type="password" autocomplete="new-password" minlength="6" aria-describedby="c-pin-ajuda">
+        </div>
+        <div class="pn-campo">
+          <label for="c-pin2">Repita o PIN</label>
+          <input class="pn-input" id="c-pin2" type="password" autocomplete="new-password" minlength="6">
+        </div>
+        <p class="pn-ajuda" id="c-pin-ajuda">O token é cifrado no navegador (PBKDF2-SHA256 + AES-GCM) e guardado só neste dispositivo. Use algo difícil de adivinhar; sem o PIN não há como recuperar (basta conectar de novo com o token).</p>
+      </div>
+      <button class="vidro-btn pn-primario" type="submit">Conectar</button>
+      <p class="pn-erro" id="c-erro" role="alert"></p>
+    </form>
+    <button class="pn-link" id="c-com-senha" type="button" hidden>Entrar com a senha</button>
+    <details class="pn-detalhes">
+      <summary>Como criar o token</summary>
+      <ol>
+        <li>No GitHub: <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+        <li>Dê um nome e uma validade (ex.: 90 dias). Em <b>Repository access</b> escolha <b>Only select repositories</b> e marque só o repositório do site.</li>
+        <li>Em <b>Permissions</b> (<b>Repository permissions</b> / <b>Add permissions</b>): <b>Contents</b> = <b>Read and write</b> e <b>Actions</b> = <b>Read-only</b>. <b>Metadata</b> = <b>Read-only</b> é obrigatório e entra sozinho. Nada mais.</li>
+        <li>Clique em <b>Generate token</b>, copie o valor (começa com <code>github&#95;pat&#95;</code>) e cole acima.</li>
+      </ol>
+      <p>Nunca envie o token a ninguém. Se suspeitar de vazamento, revogue-o no GitHub e gere outro.</p>
+    </details>
+  </section>
+
+  <!-- 2. Desbloquear token salvo -->
+  <section id="tela-pin" class="pn-cartao pn-entrada vidro" aria-labelledby="t-pin" hidden>
+    <h1 class="portal-titulo" id="t-pin">Painel</h1>
+    <p class="pn-sub">Há um token salvo neste dispositivo. Digite o PIN para desbloquear.</p>
+    <form id="form-pin" class="pn-form" novalidate autocomplete="off">
+      <div class="pn-campo">
+        <label for="p-pin">PIN ou senha</label>
+        <input class="pn-input" id="p-pin" type="password" autocomplete="off" required>
+      </div>
+      <button class="vidro-btn pn-primario" type="submit">Desbloquear</button>
+      <p class="pn-erro" id="p-erro" role="alert"></p>
+    </form>
+    <button class="pn-link" id="p-com-senha" type="button" hidden>Entrar com a senha</button>
+    <button class="pn-link" id="p-esquecer" type="button">Esquecer este dispositivo e conectar com outro token</button>
+  </section>
+
+  <!-- 3. Painel -->
+  <div id="tela-painel" class="pn-painel" hidden>
+    <header class="pn-topo vidro-barra">
+      <span class="pn-marca"><span class="pn-logo" aria-hidden="true"></span>Painel</span>
+      <span class="pn-repo" id="pn-repo"></span>
+      <div class="pn-topo-acoes">
+        <button class="vidro-btn" id="b-login" type="button" aria-label="Login em outros dispositivos">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3"/><path d="M17 6l3 3"/><path d="M15 8l2 2"/></svg>
+          <span class="pn-rotulo-topo">Login</span>
+        </button>
+        <button class="vidro-btn" id="b-atualizar" type="button" aria-label="Atualizar lista">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span class="pn-rotulo-topo">Atualizar</span>
+        </button>
+        <button class="vidro-btn" id="b-bloquear" type="button" aria-label="Bloquear (pede o PIN de novo)" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span class="pn-rotulo-topo">Bloquear</span>
+        </button>
+        <button class="vidro-btn" id="b-sair" type="button" aria-label="Sair e esquecer o token">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span class="pn-rotulo-topo">Sair</span>
+        </button>
+      </div>
+    </header>
+
+    <p class="pn-msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="pn-alerta" id="alerta" role="alert"></p>
+    <div class="pn-oferta" id="oferta-pin" hidden>
+      <p>Entrar mais rápido neste aparelho? Guarde o token aqui, cifrado com um PIN.</p>
+      <div class="pn-acoes">
+        <button class="vidro-btn" type="button" id="op-sim">Lembrar com PIN</button>
+        <button class="pn-mini" type="button" id="op-nao">Agora não</button>
+      </div>
+    </div>
+
+    <section class="pn-cartao pn-pub vidro" id="bloco-publicacao" aria-labelledby="t-pub" hidden>
+      <div class="pn-pub-cabeca">
+        <h2 id="t-pub">Publicação</h2>
+        <span class="pn-pub-estado" id="pub-estado" aria-live="polite"></span>
+      </div>
+      <p class="pn-pub-detalhe" id="pub-detalhe"></p>
+      <ul class="pn-pub-lista" id="pub-lista" aria-label="Execuções recentes"></ul>
+    </section>
+
+    <div class="pn-grade">
+      <section class="pn-cartao vidro" id="bloco-novo" aria-labelledby="t-novo">
+        <h2 id="t-novo">Novo acesso</h2>
+        <form id="form-novo" class="pn-form" novalidate autocomplete="off">
+          <div class="pn-campo">
+            <label for="n-nome">Nome da pessoa ou empresa</label>
+            <input class="pn-input" id="n-nome" type="text" required maxlength="120"
+                   autocomplete="off" spellcheck="false" placeholder="Ex.: Ana — Empresa X">
+          </div>
+          <fieldset class="pn-campo pn-validade">
+            <legend>Validade</legend>
+            <div class="pn-chips" id="n-atalhos">
+              <button class="pn-chip" type="button" data-dias="7" aria-pressed="false">7 dias</button>
+              <button class="pn-chip" type="button" data-dias="30" aria-pressed="false">30 dias</button>
+              <button class="pn-chip" type="button" data-dias="90" aria-pressed="false">90 dias</button>
+              <button class="pn-chip" type="button" data-dias="0" aria-pressed="true">Sem validade</button>
+            </div>
+            <label class="pn-sublabel" for="n-expira">Válido até (inclusive)</label>
+            <input class="pn-input" id="n-expira" type="date" aria-describedby="n-expira-ajuda">
+            <p class="pn-ajuda" id="n-expira-ajuda">Em branco = sem validade.</p>
+          </fieldset>
+          <button class="vidro-btn pn-primario" type="submit">Gerar código</button>
+          <p class="pn-erro" id="n-erro" role="alert"></p>
+        </form>
+
+        <div class="pn-resultado" id="resultado" tabindex="-1" aria-labelledby="r-titulo" hidden>
+          <h3 id="r-titulo">Acesso criado</h3>
+          <p class="pn-r-nome" id="r-nome"></p>
+          <p class="pn-codigo-grande" id="r-codigo" aria-label="Código de acesso"></p>
+          <p class="pn-r-link"><span class="sr-only">Link direto: </span><span id="r-link"></span></p>
+          <p class="pn-r-validade" id="r-validade"></p>
+          <div class="pn-acoes">
+            <button class="vidro-btn" type="button" id="r-copiar-codigo">Copiar código</button>
+            <button class="vidro-btn" type="button" id="r-copiar-link">Copiar link</button>
+            <button class="vidro-btn" type="button" id="r-compartilhar" hidden>Compartilhar</button>
+            <a class="vidro-btn pn-whats" id="r-whatsapp" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          </div>
+          <p class="pn-aviso">O código passa a funcionar quando a publicação terminar (1–3 min).</p>
+          <button class="pn-link" type="button" id="r-outro">Criar outro acesso</button>
+        </div>
+      </section>
+
+      <section class="pn-cartao vidro" id="bloco-lista" aria-labelledby="t-lista">
+        <div class="pn-lista-cabeca">
+          <h2 id="t-lista">Acessos</h2>
+          <div class="pn-filtros" role="group" aria-label="Filtrar por status">
+            <button class="pn-chip" type="button" data-filtro="todos" aria-pressed="true">Todos <span class="pn-num" id="k-todos">0</span></button>
+            <button class="pn-chip" type="button" data-filtro="ativo" aria-pressed="false">Ativos <span class="pn-num" id="k-ativo">0</span></button>
+            <button class="pn-chip" type="button" data-filtro="revogado" aria-pressed="false">Revogados <span class="pn-num" id="k-revogado">0</span></button>
+            <button class="pn-chip" type="button" data-filtro="expirado" aria-pressed="false">Expirados <span class="pn-num" id="k-expirado">0</span></button>
+          </div>
+        </div>
+        <div class="pn-campo pn-busca">
+          <label class="sr-only" for="busca">Buscar por nome ou código</label>
+          <input class="pn-input" id="busca" type="search" placeholder="Buscar por nome ou código"
+                 autocomplete="off" spellcheck="false">
+        </div>
+        <p class="pn-vazio" id="lista-vazia" hidden></p>
+        <ul class="pn-lista" id="lista" aria-label="Lista de acessos"></ul>
+      </section>
+    </div>
+
+    <section class="pn-cartao vidro pn-login" id="bloco-login" aria-labelledby="t-login">
+      <div class="pn-pub-cabeca">
+        <h2 id="t-login" tabindex="-1">Login em outros dispositivos</h2>
+        <span class="pn-login-estado" id="l-estado" aria-live="polite"></span>
+      </div>
+      <p class="pn-login-detalhe" id="l-detalhe"></p>
+      <div class="pn-acoes pn-acoes-esq">
+        <button class="vidro-btn" id="l-criar" type="button">Criar senha</button>
+        <button class="vidro-btn pn-perigo" id="l-desativar" type="button" hidden>Desativar login por senha</button>
+      </div>
+      <p class="pn-ajuda">Com uma senha você entra neste painel em qualquer aparelho, sem colar o token: o token fica guardado cifrado com a senha num arquivo publicado junto com o site. Por isso a senha precisa ser forte (de preferência uma frase com 4 ou mais palavras).</p>
+      <p class="pn-ajuda"><b>Trocou o token no GitHub?</b> Entre com o token novo ("Entrar com token") e clique em "Trocar senha" (pode repetir a mesma senha) para atualizar o cofre.</p>
+      <h3 class="pn-login-sub">Este dispositivo</h3>
+      <p class="pn-ajuda" id="l-disp"></p>
+      <div class="pn-acoes pn-acoes-esq">
+        <button class="vidro-btn" id="l-pin" type="button">Lembrar com PIN</button>
+        <button class="vidro-btn" id="l-esquecer" type="button" hidden>Esquecer este dispositivo</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog class="pn-dialogo vidro" id="dlg-confirmar" aria-labelledby="dc-titulo" aria-describedby="dc-texto">
+  <h2 id="dc-titulo"></h2>
+  <p id="dc-texto"></p>
+  <div class="pn-acoes">
+    <button class="vidro-btn" type="button" data-resposta="nao">Cancelar</button>
+    <button class="vidro-btn pn-perigo" type="button" data-resposta="sim" id="dc-sim">Confirmar</button>
+  </div>
+</dialog>
+
+<dialog class="pn-dialogo vidro" id="dlg-validade" aria-labelledby="dv-titulo">
+  <h2 id="dv-titulo">Alterar validade</h2>
+  <p id="dv-nome" class="pn-dv-nome"></p>
+  <div class="pn-chips" id="dv-atalhos">
+    <button class="pn-chip" type="button" data-dias="7" aria-pressed="false">7 dias</button>
+    <button class="pn-chip" type="button" data-dias="30" aria-pressed="false">30 dias</button>
+    <button class="pn-chip" type="button" data-dias="90" aria-pressed="false">90 dias</button>
+    <button class="pn-chip" type="button" data-dias="0" aria-pressed="false">Sem validade</button>
+  </div>
+  <div class="pn-campo">
+    <label for="dv-data">Válido até (inclusive)</label>
+    <input class="pn-input" id="dv-data" type="date">
+  </div>
+  <p class="pn-erro" id="dv-erro" role="alert"></p>
+  <div class="pn-acoes">
+    <button class="vidro-btn" type="button" data-resposta="nao">Cancelar</button>
+    <button class="vidro-btn pn-primario" type="button" data-resposta="sim">Salvar</button>
+  </div>
+</dialog>
+
+<dialog class="pn-dialogo vidro" id="dlg-senha" aria-labelledby="ds-titulo">
+  <h2 id="ds-titulo">Criar senha</h2>
+  <form id="form-senha" class="pn-form" novalidate>
+    <input class="pn-usuario-oculto" name="username" type="text" value="admin"
+           autocomplete="username" readonly tabindex="-1" aria-hidden="true">
+    <div class="pn-campo">
+      <label for="ds-senha">Nova senha</label>
+      <div class="pn-senha">
+        <input class="pn-input" id="ds-senha" name="new-password" type="password" autocomplete="new-password"
+               autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="ds-forca">
+        <button class="pn-olho" type="button" data-alternar="ds-senha" aria-pressed="false">Mostrar</button>
+      </div>
+      <div class="pn-forca" aria-hidden="true"><span class="pn-forca-barra" id="ds-barra"></span></div>
+      <p class="pn-ajuda" id="ds-forca" aria-live="polite"></p>
+    </div>
+    <div class="pn-campo">
+      <label for="ds-senha2">Repita a senha</label>
+      <input class="pn-input" id="ds-senha2" type="password" autocomplete="new-password"
+             autocapitalize="none" autocorrect="off" spellcheck="false">
+    </div>
+    <button class="pn-link pn-link-esq" type="button" id="ds-sugerir">Sugerir uma frase-senha</button>
+    <p class="pn-ajuda" id="ds-dica" aria-live="polite"></p>
+    <p class="pn-status" id="ds-status" role="status" aria-live="polite"></p>
+    <p class="pn-erro" id="ds-erro" role="alert"></p>
+    <div class="pn-acoes">
+      <button class="vidro-btn" type="button" data-resposta="nao">Cancelar</button>
+      <button class="vidro-btn pn-primario" type="submit" data-resposta="sim">Salvar senha</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="pn-dialogo vidro" id="dlg-pin" aria-labelledby="dp-titulo">
+  <h2 id="dp-titulo">Lembrar neste dispositivo</h2>
+  <p>O token fica só neste navegador, cifrado com o PIN. Ao voltar, basta o PIN.</p>
+  <form class="pn-form" novalidate>
+    <div class="pn-campo">
+      <label for="dp-pin">Crie um PIN ou senha (mínimo 6 caracteres)</label>
+      <input class="pn-input" id="dp-pin" type="password" autocomplete="off">
+    </div>
+    <div class="pn-campo">
+      <label for="dp-pin2">Repita o PIN</label>
+      <input class="pn-input" id="dp-pin2" type="password" autocomplete="off">
+    </div>
+    <p class="pn-erro" id="dp-erro" role="alert"></p>
+    <div class="pn-acoes">
+      <button class="vidro-btn" type="button" data-resposta="nao">Cancelar</button>
+      <button class="vidro-btn pn-primario" type="submit" data-resposta="sim">Salvar PIN</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="pn-toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
